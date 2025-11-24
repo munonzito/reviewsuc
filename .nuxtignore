@@ -1,0 +1,2 @@
+# Ignore Python virtual environment from Nuxt file watching
+scripts/venv

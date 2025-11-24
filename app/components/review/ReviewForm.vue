@@ -50,11 +50,55 @@
         <textarea
           v-model="formData.comment"
           rows="6"
-          placeholder="Comparte tu experiencia con el curso, qué te pareció, consejos para futuros estudiantes, etc."
+          placeholder="Comparte tu experiencia con el curso, qué te pareció, consejos para futuros estudiantes, etc. (mínimo 20 caracteres)"
           class="w-full bg-white/20 placeholder-white/50 text-white rounded-lg p-4 border border-white/30 focus:outline-none focus:ring-2 focus:ring-uc-yellow resize-none"
           required
         ></textarea>
-        <p class="text-white/50 text-xs mt-1">Mínimo 50 caracteres</p>
+        <div class="flex justify-between items-center mt-2">
+          <p class="text-sm transition-colors duration-200" :class="formData.comment.length < 20 ? 'text-uc-yellow font-medium' : 'text-white/70'">
+            ⚠ Mínimo 20 caracteres para publicar
+          </p>
+          <p class="text-sm font-bold" :class="formData.comment.length >= 20 ? 'text-success-green' : 'text-white/50'">
+            {{ formData.comment.length }} / 20
+          </p>
+        </div>
+      </div>
+
+      <!-- Tags Section -->
+      <div class="mb-6">
+        <label class="block text-white font-semibold mb-2">
+          Etiquetas (opcional)
+        </label>
+        <p class="text-white/70 text-sm mb-3">Selecciona las etiquetas que mejor describan tu experiencia</p>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <label
+            v-for="tag in REVIEW_TAGS"
+            :key="tag.id"
+            class="relative cursor-pointer"
+          >
+            <input
+              type="checkbox"
+              :value="tag.id"
+              v-model="formData.tags"
+              class="peer sr-only"
+            />
+            <div 
+              class="border-2 rounded-lg p-3 transition-all duration-200 hover:scale-105"
+              :class="[
+                formData.tags.includes(tag.id) 
+                  ? getTagBgColor(tag.id) + ' border-opacity-100 ring-2 ring-white/20' 
+                  : 'bg-white/5 border-white/20 hover:bg-white/10'
+              ]"
+            >
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">{{ tag.emoji }}</span>
+                <span class="text-sm font-bold" :class="formData.tags.includes(tag.id) ? 'text-white' : 'text-white/70'">
+                  {{ tag.label }}
+                </span>
+              </div>
+            </div>
+          </label>
+        </div>
       </div>
 
       <!-- Optional Fields -->
@@ -130,7 +174,8 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import RatingStars from './RatingStars.vue'
-import type { CreateReviewRequest } from '~/types/review'
+import type { CreateReviewRequest } from '~~/types/review'
+import { REVIEW_TAGS } from '~~/types/review'
 
 const props = defineProps<{
   courseId: string
@@ -150,6 +195,7 @@ const formData = ref<CreateReviewRequest>({
   contentRelevance: 3,
   attendanceImportance: 3,
   comment: '',
+  tags: [],
   professor: '',
   semester: '',
   isAnonymous: false
@@ -160,12 +206,24 @@ const errorMessage = ref('')
 const successMessage = ref('')
 
 const isFormValid = computed(() => {
-  return formData.value.comment.length >= 50 &&
+  return formData.value.comment.length >= 20 &&
          formData.value.academicLoad >= 1 &&
          formData.value.teachingQuality >= 1 &&
          formData.value.contentRelevance >= 1 &&
          formData.value.attendanceImportance >= 1
 })
+
+const getTagBgColor = (tagId: string): string => {
+  const colorMap: Record<string, string> = {
+    'carga-alta': 'bg-red-500/30 border-red-400/50',
+    'profesor-bueno': 'bg-green-500/30 border-green-400/50',
+    'ramo-entretenido': 'bg-purple-500/30 border-purple-400/50',
+    'asistencia-obligatoria': 'bg-orange-500/30 border-orange-400/50',
+    'evaluaciones-justas': 'bg-blue-500/30 border-blue-400/50',
+    'material-util': 'bg-yellow-500/30 border-yellow-400/50'
+  }
+  return colorMap[tagId] || 'bg-white/10 border-white/20'
+}
 
 const handleSubmit = async () => {
   if (!isFormValid.value || loading.value) return

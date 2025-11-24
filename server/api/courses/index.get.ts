@@ -1,14 +1,25 @@
 import { firestoreDb } from '../../lib/firebase'
 import type { Course } from '../../../types/course'
 
+/**
+ * Helper function to normalize strings for accent-insensitive comparison
+ */
+function normalizeString(str: string): string {
+  return str
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // Remove accents/tildes
+}
+
 export default defineEventHandler(async (event) => {
   try {
     const query = getQuery(event)
     const {
       search = '',
       department = '',
-      sortBy = 'name', // 'name', 'code', 'averageRating', 'totalReviews'
+      sortBy = 'name', // 'name', 'code', 'teachingQuality', 'totalReviews'
       limit = 20,
+      offset = 0,
     } = query
 
     let coursesQuery = firestoreDb.collection('courses')
@@ -30,8 +41,12 @@ export default defineEventHandler(async (event) => {
         name: data.name,
         department: data.department,
         credits: data.credits,
-        averageRating: data.averageRating || 0,
+        averageAcademicLoad: data.averageAcademicLoad || 0,
+        averageTeachingQuality: data.averageTeachingQuality || 0,
+        averageContentRelevance: data.averageContentRelevance || 0,
+        averageAttendanceImportance: data.averageAttendanceImportance || 0,
         totalReviews: data.totalReviews || 0,
+        tagStatistics: data.tagStatistics || {},
         professors: data.professors || [],
         createdAt: data.createdAt,
         updatedAt: data.updatedAt,
@@ -39,11 +54,12 @@ export default defineEventHandler(async (event) => {
     })
 
     // Client-side filtering by search term (name or code)
+    // Uses accent-insensitive comparison
     if (search && typeof search === 'string') {
-      const searchLower = search.toLowerCase()
+      const searchNormalized = normalizeString(search)
       courses = courses.filter((course) => 
-        course.name.toLowerCase().includes(searchLower) ||
-        course.code.toLowerCase().includes(searchLower)
+        normalizeString(course.name).includes(searchNormalized) ||
+        normalizeString(course.code).includes(searchNormalized)
       )
     }
 
@@ -52,8 +68,8 @@ export default defineEventHandler(async (event) => {
       switch (sortBy) {
         case 'code':
           return a.code.localeCompare(b.code)
-        case 'averageRating':
-          return b.averageRating - a.averageRating
+        case 'teachingQuality':
+          return b.averageTeachingQuality - a.averageTeachingQuality
         case 'totalReviews':
           return b.totalReviews - a.totalReviews
         case 'name':
@@ -62,14 +78,16 @@ export default defineEventHandler(async (event) => {
       }
     })
 
-    // Apply limit
+    // Apply pagination (offset + limit)
     const limitNum = typeof limit === 'string' ? parseInt(limit) : 20
-    courses = courses.slice(0, limitNum)
+    const offsetNum = typeof offset === 'string' ? parseInt(offset) : 0
+    const paginatedCourses = courses.slice(offsetNum, offsetNum + limitNum)
 
     return {
       success: true,
-      courses,
-      count: courses.length,
+      courses: paginatedCourses,
+      count: paginatedCourses.length,
+      total: courses.length,
     }
   } catch (error) {
     console.error('Error fetching courses:', error)

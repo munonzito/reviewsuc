@@ -1,0 +1,13 @@
+# Requirements for scraping engineering courses from buscacursos.uc.cl
+
+# Firecrawl SDK for web scraping
+firecrawl-py>=0.0.16
+
+# Environment variable management
+python-dotenv>=1.0.0
+
+# Firebase Admin SDK for uploading to Firestore
+firebase-admin>=6.0.0
+
+# Optional: For data processing and analysis
+pandas>=2.0.0

@@ -32,7 +32,7 @@
         <p class="text-white/60 text-xs mb-1">Carga</p>
         <div class="flex items-center gap-1">
           <span class="text-white font-bold">{{ review.academicLoad }}/5</span>
-          <span class="text-xs">{{ getRatingLabel(review.academicLoad, 'load') }}</span>
+          <span class="text-xs text-white font-bold">{{ getRatingLabel(review.academicLoad, 'load') }}</span>
         </div>
       </div>
 
@@ -40,7 +40,7 @@
         <p class="text-white/60 text-xs mb-1">Docencia</p>
         <div class="flex items-center gap-1">
           <span class="text-white font-bold">{{ review.teachingQuality }}/5</span>
-          <span class="text-xs">{{ getRatingLabel(review.teachingQuality, 'quality') }}</span>
+          <span class="text-xs text-white font-bold">{{ getRatingLabel(review.teachingQuality, 'quality') }}</span>
         </div>
       </div>
 
@@ -48,7 +48,7 @@
         <p class="text-white/60 text-xs mb-1">Relevancia</p>
         <div class="flex items-center gap-1">
           <span class="text-white font-bold">{{ review.contentRelevance }}/5</span>
-          <span class="text-xs">{{ getRatingLabel(review.contentRelevance, 'relevance') }}</span>
+          <span class="text-xs text-white font-bold">{{ getRatingLabel(review.contentRelevance, 'relevance') }}</span>
         </div>
       </div>
 
@@ -56,7 +56,7 @@
         <p class="text-white/60 text-xs mb-1">Asistencia</p>
         <div class="flex items-center gap-1">
           <span class="text-white font-bold">{{ review.attendanceImportance }}/5</span>
-          <span class="text-xs">{{ getRatingLabel(review.attendanceImportance, 'attendance') }}</span>
+          <span class="text-xs text-white font-bold">{{ getRatingLabel(review.attendanceImportance, 'attendance') }}</span>
         </div>
       </div>
     </div>
@@ -66,6 +66,21 @@
       <p class="text-white/90 leading-relaxed">{{ review.comment }}</p>
     </div>
 
+    <!-- Tags -->
+    <div v-if="review.tags && review.tags.length > 0" class="mb-4">
+      <div class="flex flex-wrap gap-2">
+        <span
+          v-for="tagId in review.tags"
+          :key="tagId"
+          :class="getTagStyle(tagId)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white border transition-all duration-200 hover:scale-105"
+        >
+          <span>{{ getTagEmoji(tagId) }}</span>
+          <span>{{ getTagLabel(tagId) }}</span>
+        </span>
+      </div>
+    </div>
+
     <!-- Actions -->
     <div class="flex items-center justify-between pt-4 border-t border-white/10">
       <div class="flex items-center gap-4">
@@ -73,22 +88,86 @@
         <button
           @click="handleVote('helpful')"
           :disabled="votingLoading"
-          class="flex items-center gap-2 text-white/70 hover:text-preuai-green transition-colors duration-200 disabled:opacity-50"
-          :class="{ 'text-preuai-green': hasVoted === 'helpful' }"
+          class="group flex items-center gap-2 text-white/70 hover:text-preuai-green transition-all duration-200 disabled:opacity-50 relative"
+          :class="{ 
+            'text-preuai-green font-semibold': hasVoted === 'helpful',
+            'scale-95': votingLoading && currentVote === 'helpful'
+          }"
         >
-          <span>👍</span>
-          <span class="text-sm">Útil ({{ review.helpfulVotes }})</span>
+          <span 
+            class="text-xl transition-transform duration-200"
+            :class="{ 
+              'scale-125 animate-bounce': hasVoted === 'helpful',
+              'group-hover:scale-110': hasVoted !== 'helpful'
+            }"
+          >
+            👍
+          </span>
+          <span class="text-sm transition-all duration-200">
+            Útil (<span 
+              class="inline-block transition-all duration-300"
+              :class="{ 'font-bold text-preuai-green': voteAnimation === 'helpful' }"
+            >{{ displayHelpfulVotes }}</span>)
+          </span>
+          
+          <!-- Success animation (+1) -->
+          <span 
+            v-if="voteAnimation === 'helpful'"
+            class="absolute -top-6 left-1/2 transform -translate-x-1/2 text-preuai-green text-xs font-bold animate-ping"
+          >
+            +1
+          </span>
+          
+          <!-- Decrement animation (-1) when removing vote -->
+          <span 
+            v-if="voteDecrementAnimation === 'helpful'"
+            class="absolute -top-6 left-1/2 transform -translate-x-1/2 text-red-400 text-xs font-bold animate-pulse"
+          >
+            -1
+          </span>
         </button>
 
         <!-- Not Helpful Button -->
         <button
           @click="handleVote('not_helpful')"
           :disabled="votingLoading"
-          class="flex items-center gap-2 text-white/70 hover:text-preuai-red transition-colors duration-200 disabled:opacity-50"
-          :class="{ 'text-preuai-red': hasVoted === 'not_helpful' }"
+          class="group flex items-center gap-2 text-white/70 hover:text-preuai-red transition-all duration-200 disabled:opacity-50 relative"
+          :class="{ 
+            'text-preuai-red font-semibold': hasVoted === 'not_helpful',
+            'scale-95': votingLoading && currentVote === 'not_helpful'
+          }"
         >
-          <span>👎</span>
-          <span class="text-sm">No útil ({{ review.notHelpfulVotes }})</span>
+          <span 
+            class="text-xl transition-transform duration-200"
+            :class="{ 
+              'scale-125 animate-bounce': hasVoted === 'not_helpful',
+              'group-hover:scale-110': hasVoted !== 'not_helpful'
+            }"
+          >
+            👎
+          </span>
+          <span class="text-sm transition-all duration-200">
+            No útil (<span 
+              class="inline-block transition-all duration-300"
+              :class="{ 'font-bold text-preuai-red': voteAnimation === 'not_helpful' }"
+            >{{ displayNotHelpfulVotes }}</span>)
+          </span>
+          
+          <!-- Success animation (+1) -->
+          <span 
+            v-if="voteAnimation === 'not_helpful'"
+            class="absolute -top-6 left-1/2 transform -translate-x-1/2 text-preuai-red text-xs font-bold animate-ping"
+          >
+            +1
+          </span>
+          
+          <!-- Decrement animation (-1) when removing vote -->
+          <span 
+            v-if="voteDecrementAnimation === 'not_helpful'"
+            class="absolute -top-6 left-1/2 transform -translate-x-1/2 text-red-400 text-xs font-bold animate-pulse"
+          >
+            -1
+          </span>
         </button>
       </div>
 
@@ -147,13 +226,15 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import type { Review } from '~/types/review'
+import type { Review } from '~~/types/review'
+import { REVIEW_TAGS } from '~~/types/review'
 
 const props = defineProps<{
   review: Review
 }>()
 
 const { voteReview, reportReview } = useReviews()
+const { formatDate } = useDateFormat()
 
 const votingLoading = ref(false)
 const reportingLoading = ref(false)
@@ -161,21 +242,26 @@ const showReportModal = ref(false)
 const reportReason = ref('')
 const reportDescription = ref('')
 const hasVoted = ref<'helpful' | 'not_helpful' | null>(null)
+const currentVote = ref<'helpful' | 'not_helpful' | null>(null)
+const voteAnimation = ref<'helpful' | 'not_helpful' | null>(null)
+const voteDecrementAnimation = ref<'helpful' | 'not_helpful' | null>(null)
+
+// Optimistic UI: display vote counts that update immediately
+const displayHelpfulVotes = ref(props.review.helpfulVotes)
+const displayNotHelpfulVotes = ref(props.review.notHelpfulVotes)
+
+// Watch for prop changes to sync display counts
+watch(() => props.review.helpfulVotes, (newVal) => {
+  displayHelpfulVotes.value = newVal
+})
+watch(() => props.review.notHelpfulVotes, (newVal) => {
+  displayNotHelpfulVotes.value = newVal
+})
 
 const averageRating = computed(() => {
   const { academicLoad, teachingQuality, contentRelevance, attendanceImportance } = props.review
   return (academicLoad + teachingQuality + contentRelevance + attendanceImportance) / 4
 })
-
-const formatDate = (timestamp: any) => {
-  if (!timestamp) return ''
-  const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp)
-  return new Intl.DateTimeFormat('es-CL', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  }).format(date)
-}
 
 const getRatingLabel = (rating: number, type: string) => {
   const labels = {
@@ -187,17 +273,109 @@ const getRatingLabel = (rating: number, type: string) => {
   return labels[type][rating - 1] || ''
 }
 
+// Tag helper functions
+const getTagLabel = (tagId: string): string => {
+  const tag = REVIEW_TAGS.find(t => t.id === tagId)
+  return tag?.label || tagId
+}
+
+const getTagEmoji = (tagId: string): string => {
+  const tag = REVIEW_TAGS.find(t => t.id === tagId)
+  return tag?.emoji || ''
+}
+
+const getTagStyle = (tagId: string): string => {
+  const tag = REVIEW_TAGS.find(t => t.id === tagId)
+  // Return just the background color - text is now white bold
+  const colorMap: Record<string, string> = {
+    'carga-alta': 'bg-red-500/30 border-red-400/50',
+    'profesor-bueno': 'bg-green-500/30 border-green-400/50',
+    'ramo-entretenido': 'bg-purple-500/30 border-purple-400/50',
+    'asistencia-obligatoria': 'bg-orange-500/30 border-orange-400/50',
+    'evaluaciones-justas': 'bg-blue-500/30 border-blue-400/50',
+    'material-util': 'bg-yellow-500/30 border-yellow-400/50'
+  }
+  return colorMap[tagId] || 'bg-white/10 border-white/20'
+}
+
 const handleVote = async (vote: 'helpful' | 'not_helpful') => {
+  // Prevent double voting
+  if (votingLoading.value) return
+  
   votingLoading.value = true
+  currentVote.value = vote
+  
+  // Store previous state for rollback
+  const previousVote = hasVoted.value
+  const previousHelpfulVotes = displayHelpfulVotes.value
+  const previousNotHelpfulVotes = displayNotHelpfulVotes.value
+  
+  // Optimistic update
+  const isUnvoting = hasVoted.value === vote
+  
+  if (isUnvoting) {
+    // Remove vote (clicking same button)
+    hasVoted.value = null
+    if (vote === 'helpful') {
+      displayHelpfulVotes.value = Math.max(0, displayHelpfulVotes.value - 1)
+    } else {
+      displayNotHelpfulVotes.value = Math.max(0, displayNotHelpfulVotes.value - 1)
+    }
+    
+    // Show decrement animation
+    voteDecrementAnimation.value = vote
+    setTimeout(() => {
+      voteDecrementAnimation.value = null
+    }, 1000)
+  } else {
+    // Change or add vote
+    const wasVoted = hasVoted.value
+    
+    if (hasVoted.value === 'helpful') {
+      displayHelpfulVotes.value = Math.max(0, displayHelpfulVotes.value - 1)
+      // Show -1 on the old vote
+      voteDecrementAnimation.value = 'helpful'
+    } else if (hasVoted.value === 'not_helpful') {
+      displayNotHelpfulVotes.value = Math.max(0, displayNotHelpfulVotes.value - 1)
+      // Show -1 on the old vote
+      voteDecrementAnimation.value = 'not_helpful'
+    }
+    
+    hasVoted.value = vote
+    if (vote === 'helpful') {
+      displayHelpfulVotes.value++
+    } else {
+      displayNotHelpfulVotes.value++
+    }
+    
+    // Show +1 animation on the new vote
+    voteAnimation.value = vote
+    
+    // Clear both animations after 1 second
+    setTimeout(() => {
+      voteAnimation.value = null
+      voteDecrementAnimation.value = null
+    }, 1000)
+  }
+  
+  // Send request to backend
   const result = await voteReview(props.review.id, vote)
   
-  if (result.success) {
-    // Toggle vote if same, otherwise update
-    hasVoted.value = hasVoted.value === vote ? null : vote
-    // Note: In a real app, you'd want to refresh the review or update counts locally
+  if (!result.success) {
+    // Rollback on error
+    hasVoted.value = previousVote
+    displayHelpfulVotes.value = previousHelpfulVotes
+    displayNotHelpfulVotes.value = previousNotHelpfulVotes
+    voteAnimation.value = null
+    voteDecrementAnimation.value = null
+    
+    // Show error message
+    console.error('Error voting:', result.error)
+    // TODO: Show toast notification
   }
   
   votingLoading.value = false
+  currentVote.value = null
 }
 
 const handleReport = async () => {

@@ -4,24 +4,10 @@
       <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-8 text-white border border-white/20">
         <h1 class="text-3xl font-bold mb-2 text-center">Completa tu Perfil</h1>
         <p class="text-white/80 mb-6 text-center">
-          Ayúdanos a conocerte mejor
+          Cuéntanos tu carrera para personalizar tu experiencia
         </p>
 
         <form @submit.prevent="handleSubmit">
-          <!-- Name -->
-          <div class="mb-4">
-            <label class="block text-white font-semibold mb-2">
-              Nombre Completo <span class="text-uc-yellow">*</span>
-            </label>
-            <input
-              v-model="formData.name"
-              type="text"
-              placeholder="Ej: Juan Pérez"
-              required
-              class="w-full bg-white/20 placeholder-white/50 text-white rounded-lg py-3 px-4 border border-white/30 focus:outline-none focus:ring-2 focus:ring-uc-yellow"
-            />
-          </div>
-
           <!-- Degree -->
           <div class="mb-6">
             <label class="block text-white font-semibold mb-2">
@@ -58,6 +44,16 @@
             <span v-if="loading">Guardando...</span>
             <span v-else>Continuar</span>
           </button>
+
+          <!-- Skip Button -->
+          <button
+            type="button"
+            @click="router.push('/cursos')"
+            :disabled="loading"
+            class="w-full mt-3 text-white/80 hover:text-white font-medium py-3 rounded-lg transition-colors duration-200 disabled:opacity-50"
+          >
+            Omitir por ahora
+          </button>
         </form>
       </div>
     </div>
@@ -75,7 +71,6 @@ const router = useRouter()
 const { user } = useAuth()
 
 const formData = ref({
-  name: '',
   degree: ''
 })
 
@@ -93,7 +88,6 @@ const handleSubmit = async () => {
     await $fetch(`/api/user/${user.value?.uid}`, {
       method: 'PATCH',
       body: {
-        name: formData.value.name,
         degree: formData.value.degree || null,
         hasCompletedProfile: true
       }

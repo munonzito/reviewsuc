@@ -31,8 +31,8 @@ export default defineEventHandler(async (event) => {
         degree: data.degree,
         hasCompletedProfile: data.hasCompletedProfile,
         reviewsWritten: data.reviewsWritten || 0,
-        createdAt: data.createdAt,
-        lastActiveAt: data.lastActiveAt
+        createdAt: data.createdAt?.toDate().toISOString() || null,
+        lastActiveAt: data.lastActiveAt?.toDate().toISOString() || null
       }
     }
   } catch (error: any) {

@@ -37,14 +37,15 @@ export default defineEventHandler(async (event) => {
         contentRelevance: data.contentRelevance,
         attendanceImportance: data.attendanceImportance,
         comment: data.comment,
+        tags: data.tags || [],
         professor: data.professor,
         semester: data.semester,
         helpfulVotes: data.helpfulVotes || 0,
         notHelpfulVotes: data.notHelpfulVotes || 0,
         reportCount: data.reportCount || 0,
-        createdAt: data.createdAt,
-        updatedAt: data.updatedAt,
-      })
+        createdAt: data.createdAt?.toDate?.() || data.createdAt,
+        updatedAt: data.updatedAt?.toDate?.() || data.updatedAt,
+      } as any)
     })
 
     return {

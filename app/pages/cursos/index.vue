@@ -66,16 +66,30 @@
         </button>
       </div>
 
+      <!-- Load More Indicator -->
+      <div v-if="loadingMore" class="flex justify-center items-center py-8">
+        <div class="text-white text-lg">
+          <svg class="animate-spin h-8 w-8 mx-auto mb-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          Cargando más cursos...
+        </div>
+      </div>
+
       <!-- Results Count -->
       <div v-if="!loading && courses.length > 0" class="mt-8 text-center text-white/70">
         Mostrando {{ courses.length }} {{ courses.length === 1 ? 'curso' : 'cursos' }}
       </div>
+
+      <!-- Scroll Sentinel for Infinite Scroll -->
+      <div ref="scrollSentinel" class="h-4"></div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import CourseCard from '~/components/course/CourseCard.vue'
 import CourseSearchBar from '~/components/course/CourseSearchBar.vue'
 
@@ -83,16 +97,28 @@ definePageMeta({
   middleware: ['auth']
 })
 
-const { courses, loading, error, fetchCourses } = useCourses()
+const { courses, loading, loadingMore, error, hasMore, fetchCourses } = useCourses()
 const searchQuery = ref('')
 const departmentFilter = ref('')
 const sortBy = ref('name')
+const scrollSentinel = ref<HTMLElement | null>(null)
 
 const loadCourses = async () => {
   await fetchCourses({
     search: searchQuery.value,
     department: departmentFilter.value,
     sortBy: sortBy.value,
+  })
+}
+
+const loadMoreCourses = async () => {
+  if (loadingMore.value || !hasMore.value) return
+
+  await fetchCourses({
+    search: searchQuery.value,
+    department: departmentFilter.value,
+    sortBy: sortBy.value,
+    append: true,
   })
 }
 
@@ -103,8 +129,34 @@ const clearFiltersAndReload = () => {
   loadCourses()
 }
 
+// Intersection Observer for infinite scroll
+let observer: IntersectionObserver | null = null
+
 onMounted(() => {
   loadCourses()
+
+  // Set up infinite scroll observer
+  if (scrollSentinel.value) {
+    observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (entry.isIntersecting && hasMore.value && !loading.value && !loadingMore.value) {
+          loadMoreCourses()
+        }
+      },
+      {
+        rootMargin: '200px', // Trigger 200px before reaching the sentinel
+      }
+    )
+
+    observer.observe(scrollSentinel.value)
+  }
+})
+
+onUnmounted(() => {
+  if (observer) {
+    observer.disconnect()
+  }
 })
 
 useHead({

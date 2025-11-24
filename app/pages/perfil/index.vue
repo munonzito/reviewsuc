@@ -50,6 +50,72 @@
           </div>
         </div>
 
+        <!-- Favorites Card -->
+        <div class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-8">
+          <h3 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+            <span>⭐</span>
+            <span>Mis Favoritos</span>
+          </h3>
+
+          <!-- Loading state -->
+          <div v-if="favoritesLoading" class="text-white/70 text-center py-8">
+            <svg class="animate-spin h-8 w-8 mx-auto mb-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p>Cargando favoritos...</p>
+          </div>
+
+          <!-- Empty state -->
+          <div v-else-if="favorites.length === 0" class="text-center py-8">
+            <p class="text-white/70 mb-4">Aún no tienes cursos favoritos</p>
+            <NuxtLink
+              to="/cursos"
+              class="inline-block bg-uc-blue hover:bg-uc-light-blue text-white font-medium px-6 py-3 rounded-full transition-colors duration-200"
+            >
+              Explorar Cursos
+            </NuxtLink>
+          </div>
+
+          <!-- Favorites list -->
+          <div v-else class="space-y-4">
+            <div
+              v-for="favorite in favorites"
+              :key="favorite.id"
+              class="bg-white/5 rounded-xl p-4 hover:bg-white/10 transition-all duration-200"
+            >
+              <div v-if="favorite.course" class="flex items-start justify-between gap-4">
+                <NuxtLink
+                  :to="`/cursos/${favorite.courseId}`"
+                  class="flex-1 min-w-0"
+                >
+                  <h4 class="text-white font-bold text-lg mb-1 hover:text-uc-yellow transition-colors">
+                    {{ favorite.course.name }}
+                  </h4>
+                  <p class="text-uc-yellow text-sm mb-2">{{ favorite.course.code }}</p>
+                  <div class="flex flex-wrap gap-2 text-sm text-white/70">
+                    <span class="flex items-center gap-1">
+                      <span>📚</span>
+                      <span>{{ favorite.course.department }}</span>
+                    </span>
+                    <span class="flex items-center gap-1">
+                      <span>💬</span>
+                      <span>{{ favorite.course.totalReviews }} {{ favorite.course.totalReviews === 1 ? 'reseña' : 'reseñas' }}</span>
+                    </span>
+                  </div>
+                </NuxtLink>
+                <button
+                  @click="handleRemoveFavorite(favorite.courseId)"
+                  class="p-2 rounded-full bg-white/10 hover:bg-red-500/30 transition-all duration-200"
+                  title="Quitar de favoritos"
+                >
+                  <span class="text-xl">🗑️</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Actions Card -->
         <div class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-8">
           <h3 class="text-xl font-bold text-white mb-4">Acciones</h3>
@@ -81,23 +147,50 @@ definePageMeta({
 })
 
 const { user } = useAuth()
+const { favorites, fetchFavorites, removeFavorite, loading: favoritesLoading } = useFavorites()
 
 const userProfile = ref<any>(null)
 const loading = ref(true)
 
+// Handle remove favorite
+const handleRemoveFavorite = async (courseId: string) => {
+  try {
+    await removeFavorite(courseId)
+  } catch (error) {
+    console.error('Error removing favorite:', error)
+  }
+}
+
 const formatDate = (timestamp: any) => {
   if (!timestamp) return 'N/A'
-  const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp)
-  return new Intl.DateTimeFormat('es-CL', {
-    year: 'numeric',
-    month: 'short'
-  }).format(date)
+  
+  try {
+    // Handle Firestore timestamps (with toDate method)
+    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp)
+    
+    // Check if date is valid
+    if (isNaN(date.getTime())) {
+      return 'N/A'
+    }
+    
+    return new Intl.DateTimeFormat('es-CL', {
+      year: 'numeric',
+      month: 'short'
+    }).format(date)
+  } catch (e) {
+    console.error('Error formatting date:', e, timestamp)
+    return 'N/A'
+  }
 }
 
 onMounted(async () => {
   try {
-    const response = await $fetch(`/api/user/${user.value?.uid}`)
-    userProfile.value = response.user
+    // Load user profile and favorites in parallel
+    const [profileResponse] = await Promise.all([
+      $fetch(`/api/user/${user.value?.uid}`),
+      fetchFavorites()
+    ])
+    userProfile.value = profileResponse.user
   } catch (e) {
     console.error('Error loading profile:', e)
   } finally {

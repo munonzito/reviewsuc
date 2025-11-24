@@ -25,7 +25,12 @@ export default defineNuxtConfig({
     googleServiceAccountProjectId: process.env.GOOGLE_SERVICE_ACCOUNT_PROJECT_ID,
     googleServiceAccountPrivateKey: process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY,
     googleServiceAccountClientEmail: process.env.GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL,
-    openaiApiKey: process.env.OPENAI_API_KEY,
+    
+    // Azure Anthropic (Claude) Configuration
+    azureAnthropicApiKey: process.env.AZURE_ANTHROPIC_API_KEY,
+    azureAnthropicEndpoint: process.env.AZURE_ANTHROPIC_ENDPOINT,
+    azureAnthropicDeployment: process.env.AZURE_ANTHROPIC_DEPLOYMENT,
+    azureAnthropicApiVersion: process.env.AZURE_ANTHROPIC_API_VERSION,
 
     // Public (Firebase Client)
     public: {
@@ -39,5 +44,12 @@ export default defineNuxtConfig({
     }
   },
 
-  modules: ['@nuxtjs/tailwindcss']
+  modules: ['@nuxtjs/tailwindcss'],
+
+  vite: {
+    optimizeDeps: {
+      noDiscovery: true,
+      include: []
+    }
+  }
 })

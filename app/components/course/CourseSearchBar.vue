@@ -38,7 +38,7 @@
       >
         <option value="name" class="bg-uc-blue text-white">Ordenar por nombre</option>
         <option value="code" class="bg-uc-blue text-white">Ordenar por código</option>
-        <option value="averageRating" class="bg-uc-blue text-white">Mejor calificados</option>
+        <option value="teachingQuality" class="bg-uc-blue text-white">Mejor docencia</option>
         <option value="totalReviews" class="bg-uc-blue text-white">Más reseñas</option>
       </select>
 

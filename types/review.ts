@@ -17,6 +17,7 @@ export interface Review {
   
   // Qualitative data
   comment: string               // Written review
+  tags: string[]                // Predefined thematic tags
   professor?: string            // Optional professor name
   semester?: string             // e.g., "2024-1"
   
@@ -58,7 +59,20 @@ export interface CreateReviewRequest {
   contentRelevance: number
   attendanceImportance: number
   comment: string
+  tags: string[]
   professor?: string
   semester?: string
   isAnonymous: boolean
 }
+
+// Predefined review tags
+export const REVIEW_TAGS = [
+  { id: 'carga-alta', label: 'Carga Alta', emoji: '📚' },
+  { id: 'profesor-bueno', label: 'Profesor Bueno', emoji: '👨‍🏫' },
+  { id: 'ramo-entretenido', label: 'Ramo Entretenido', emoji: '🎉' },
+  { id: 'asistencia-obligatoria', label: 'Asistencia Obligatoria', emoji: '📅' },
+  { id: 'evaluaciones-justas', label: 'Evaluaciones Justas', emoji: '✅' },
+  { id: 'material-util', label: 'Material Útil', emoji: '📖' },
+] as const
+
+export type ReviewTagId = typeof REVIEW_TAGS[number]['id']

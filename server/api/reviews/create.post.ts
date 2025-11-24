@@ -21,6 +21,7 @@ export default defineEventHandler(async (event) => {
       contentRelevance,
       attendanceImportance,
       comment,
+      tags,
       professor,
       semester,
       isAnonymous
@@ -82,6 +83,7 @@ export default defineEventHandler(async (event) => {
       contentRelevance,
       attendanceImportance,
       comment,
+      tags: tags || [],
       professor: professor || null,
       semester: semester || null,
       helpfulVotes: 0,
@@ -91,15 +93,39 @@ export default defineEventHandler(async (event) => {
       updatedAt: FieldValue.serverTimestamp(),
     })
 
-    // Update course average rating and total reviews
-    const averageRating = (academicLoad + teachingQuality + contentRelevance + attendanceImportance) / 4
-    const currentAvg = courseData.averageRating || 0
+    // Update course averages for each rating category
     const currentTotal = courseData.totalReviews || 0
-    const newAvg = ((currentAvg * currentTotal) + averageRating) / (currentTotal + 1)
+    const newTotal = currentTotal + 1
+    
+    // Calculate new averages for each metric
+    const currentAcademicLoad = courseData.averageAcademicLoad || 0
+    const currentTeachingQuality = courseData.averageTeachingQuality || 0
+    const currentContentRelevance = courseData.averageContentRelevance || 0
+    const currentAttendanceImportance = courseData.averageAttendanceImportance || 0
+    
+    const newAcademicLoad = ((currentAcademicLoad * currentTotal) + academicLoad) / newTotal
+    const newTeachingQuality = ((currentTeachingQuality * currentTotal) + teachingQuality) / newTotal
+    const newContentRelevance = ((currentContentRelevance * currentTotal) + contentRelevance) / newTotal
+    const newAttendanceImportance = ((currentAttendanceImportance * currentTotal) + attendanceImportance) / newTotal
+
+    // Update tag statistics
+    const currentTagStats = courseData.tagStatistics || {}
+    const newTagStats = { ...currentTagStats }
+    
+    // Increment count for each tag in the review
+    if (tags && Array.isArray(tags)) {
+      tags.forEach((tagId: string) => {
+        newTagStats[tagId] = (newTagStats[tagId] || 0) + 1
+      })
+    }
 
     await firestoreDb.collection('courses').doc(courseId).update({
-      averageRating: newAvg,
-      totalReviews: currentTotal + 1,
+      averageAcademicLoad: newAcademicLoad,
+      averageTeachingQuality: newTeachingQuality,
+      averageContentRelevance: newContentRelevance,
+      averageAttendanceImportance: newAttendanceImportance,
+      totalReviews: newTotal,
+      tagStatistics: newTagStats,
       updatedAt: FieldValue.serverTimestamp(),
     })
 
